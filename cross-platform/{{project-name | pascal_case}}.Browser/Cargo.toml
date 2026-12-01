@@ -18,7 +18,7 @@ path = "program.rs"
 {{project-name}} = { path = "../{{project-name | pascal_case}}" }
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-browser = { workspace = true }
+ferroui-browser = { workspace = true, features = ["skia"] }
 ferroui-fonts-inter = { workspace = true }
 {%- if theme == "material" %}
 ferroui-themes-material = { workspace = true }
