@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! cargo run -p {{project-name}}-desktop
+//! cargo run -p {{project-name}}-desktop --profile fast-dev
 //! cargo run -p {{project-name}}-desktop --profile fast-release
 //! ```
 

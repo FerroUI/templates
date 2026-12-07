@@ -37,6 +37,7 @@ It adds the submodule, writes the FerroUI blocks of `Cargo.toml`
 {% if desktop %}
 ```sh
 cargo run -p {{project-name}}-desktop
+cargo run -p {{project-name}}-desktop --profile fast-dev       # hybrid dev: optimised deps, debuggable app
 cargo run -p {{project-name}}-desktop --profile fast-release   # optimised, for trying the application
 cargo test -p {{project-name}}
 ```

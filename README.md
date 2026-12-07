@@ -101,8 +101,10 @@ cargo run -p my-app-desktop
 
 Rust 1.89 or later and the platform requirements of FerroUI
 ([README, Installation](https://github.com/wieslawsoltes/FerroUI#installation)). The first build
-downloads a prebuilt Skia and builds HarfBuzz from source; it takes a while. Run an application with
-`cargo run --profile fast-release` for an optimised build without the cost of the `dist` profile.
+downloads a prebuilt Skia and builds HarfBuzz from source; it takes a while. Use
+`cargo run --profile fast-dev` for everyday development (optimised dependencies paired with fast,
+debuggable application rebuilds), or `cargo run --profile fast-release` for an optimised build
+everywhere without the cost of the `dist` profile.
 
 ## CI
 

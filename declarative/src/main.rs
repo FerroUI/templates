@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! cargo run
+//! cargo run --profile fast-dev       # hybrid dev: optimised deps, debuggable app
 //! cargo run --profile fast-release   # optimised, for trying the application
 //! ```
 //!

@@ -38,6 +38,22 @@ panic = "abort"
 inherits = "release"
 panic = "unwind"
 
+# Hybrid development: `cargo run --profile fast-dev` (or `cargo test --profile fast-dev`).
+# Dependencies compile optimised without debug info (keeping `debug-assertions` on so hot reload
+# and diagnostics keep working), while the application stays unoptimised, incremental and
+# debuggable. Override a dependency with `opt-level = 0` and `debug = true` to step into it.
+[profile.fast-dev]
+inherits = "dev"
+
+[profile.fast-dev.package."*"]
+opt-level = 3
+debug = false
+overflow-checks = false
+incremental = false
+
+[profile.fast-dev.package.{{theme_crate}}]
+opt-level = "z"
+
 # Optimised code for running the application locally: `cargo run --profile fast-release`.
 [profile.fast-release]
 inherits = "release"
