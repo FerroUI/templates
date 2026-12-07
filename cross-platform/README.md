@@ -66,6 +66,10 @@ python3 FerroUI/scripts/ferroui-llvm-trim.py \
   --extra-rustc=-C --extra-rustc=strip=symbols \
   -- --profile dist -p {{project-name}}-desktop --bin {{project-name}}-desktop
 ```
+
+FerroUI 0.7+ automatically persists per-application Metal PSO (`metal-pso/`) and ProGPU (`progpu/`)
+pipeline caches on warm launches; pass `FERROUI_SHADER_CACHE=0` when measuring cold first-frame
+startup or `FERROUI_SHADER_CACHE_DIR=<dir>` to relocate cache storage.
 {%- else %}
 ```sh
 cargo test -p {{project-name}}

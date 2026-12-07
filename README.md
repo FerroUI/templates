@@ -128,6 +128,19 @@ whole-program LLVM LTO size pass (`FerroUI/tools/ferroui-llvm-pass` via
 [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [FerroUI binary size guide](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/binary-size.md).
 
+## Startup performance & shader caching
+
+FerroUI 0.7+ enables per-application persistent shader/pipeline caching automatically (`metal-pso/`
+on Apple platforms via `MTLBinaryArchive` and `progpu/` `PGPR` pipeline records for both C++ and
+Rust ProGPU backends) along with lazy font catalog discovery and lazy GPU pipeline compilation.
+For cold-start profiling or custom cache locations, use:
+
+- `FERROUI_SHADER_CACHE=0` — disable persistent disk PSO and pipeline caches.
+- `FERROUI_SHADER_CACHE_DIR=<dir>` — relocate shader/pipeline caches.
+- `FERROUI_RENDERER=skia|progpu|progpu-rust|quartz-metal|vello-gpu` — select among compiled-in backends.
+
+See the [FerroUI performance & startup guide](https://ferroui.dev/docs/next/performance/measure/#startup-optimization-across-platforms-and-rendering-backends).
+
 ## CI
 
 `.github/workflows/ci.yml` generates every template with `cargo generate --path . <template>
