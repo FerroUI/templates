@@ -46,6 +46,11 @@ panic = "unwind"
 
 # The build to ship: `cargo build --profile dist`. The smallest executable, for about twice the
 # build time of `release`.
+# On ARM64 targets (macOS Apple Silicon, iOS, Android ARM64, Linux ARM64), add the LLVM Machine
+# Outliner for ~19.5 % smaller stripped binaries:
+#   RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" cargo build --profile dist
+# On FerroUI 0.7+, compiled-only apps that do not use runtime string reflection can also pass
+# `--cfg ferroui_no_reflection` in RUSTFLAGS (~25.2 % smaller combined with the outliner).
 [profile.dist]
 inherits = "release"
 lto = "fat"

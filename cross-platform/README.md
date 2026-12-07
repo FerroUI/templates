@@ -38,7 +38,33 @@ It adds the submodule, writes the FerroUI blocks of `Cargo.toml`
 ```sh
 cargo run -p {{project-name}}-desktop
 cargo run -p {{project-name}}-desktop --profile fast-release   # optimised, for trying the application
+cargo build -p {{project-name}}-desktop --profile dist        # shipping build (fat LTO, stripped)
 cargo test -p {{project-name}}
+```
+
+### Shipping smaller desktop binaries
+
+For the smallest shipped executable, combine `--profile dist` with FerroUI's compiler and LLVM
+toolchain options ([FerroUI binary size guide](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/binary-size.md)):
+
+```sh
+# Pure stable Rust on ARM64 (macOS Apple Silicon, Linux ARM64): ~19.5 % smaller stripped binary
+RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" \
+  cargo build -p {{project-name}}-desktop --profile dist
+
+# Pure compiled-markup apps (no runtime string reflection, FerroUI 0.7+): ~25.2 % smaller on ARM64
+RUSTFLAGS="--cfg ferroui_no_reflection -C llvm-args=-enable-machine-outliner=always" \
+  cargo build -p {{project-name}}-desktop --profile dist
+
+# With the LLVM LTO size pass plugin (FerroUI/tools/ferroui-llvm-pass): up to ~30.0 % smaller
+cmake -S FerroUI/tools/ferroui-llvm-pass -B target/ferroui-llvm-pass \
+  -DLLVM_DIR="$(brew --prefix llvm)/lib/cmake/llvm" -DCMAKE_BUILD_TYPE=Release
+cmake --build target/ferroui-llvm-pass -j
+python3 FerroUI/scripts/ferroui-llvm-trim.py \
+  --plugin target/ferroui-llvm-pass/libferroui_size_pass.dylib \
+  --two-stage --oop-trim=auto --machine-outliner \
+  --extra-rustc=-C --extra-rustc=strip=symbols \
+  -- --profile dist -p {{project-name}}-desktop --bin {{project-name}}-desktop
 ```
 {%- else %}
 ```sh
