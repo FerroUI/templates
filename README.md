@@ -139,7 +139,10 @@ For cold-start profiling or custom cache locations, use:
 - `FERROUI_SHADER_CACHE_DIR=<dir>` — relocate shader/pipeline caches.
 - `FERROUI_RENDERER=skia|progpu|progpu-rust|quartz-metal|vello-gpu` — select among compiled-in backends.
 
-See the [FerroUI performance & startup guide](https://ferroui.dev/docs/next/performance/measure/#startup-optimization-across-platforms-and-rendering-backends).
+For large retained trees and virtualized lists, prefer `Panel::reorder_children` for in-place
+reordering and `IRecyclingDataTemplate` for in-place virtualized row recycling. See the
+[FerroUI performance & startup guide](https://ferroui.dev/docs/next/performance/measure/#startup-optimization-across-platforms-and-rendering-backends)
+and the [interactive scaling & `gui-bench` section](https://ferroui.dev/docs/next/performance/measure/#interactive-ui-scaling-and-gui-bench).
 
 ## CI
 
