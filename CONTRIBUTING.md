@@ -11,8 +11,9 @@ projects stay aligned with the latest defaults and shipping techniques:
 1. **`wieslawsoltes/FerroUI`**: update `docs/binary-size.md` (or the relevant guide under
    `docs/porting/`), `docs/apps.md`, and `CONTRIBUTING.md`.
 2. **`FerroUI/docs`**: update `docs/content/next/performance/size.md`,
-   `docs/content/next/performance/build-profiles.md`, and
-   `docs/content/next/performance/measure.md` (plus the active release docs where applicable).
+   `docs/content/next/performance/build-profiles.md`,
+   `docs/content/next/performance/measure.md`, and (for C ABI / language binding updates)
+   `docs/content/next/interop/` (plus the active release docs where applicable).
 3. **`FerroUI/templates` (this repository)**: update the template manifests (`Cargo.toml`),
    shipping profiles/flags, template `README.md` files, and top-level `README.md` so newly
    generated projects adopt the recommended build settings and documentation automatically.

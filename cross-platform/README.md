@@ -39,6 +39,7 @@ It adds the submodule, writes the FerroUI blocks of `Cargo.toml`
 cargo run -p {{project-name}}-desktop
 cargo run -p {{project-name}}-desktop --profile fast-release   # optimised, for trying the application
 cargo build -p {{project-name}}-desktop --profile dist        # shipping build (fat LTO, stripped)
+cargo build -p {{project-name}}-desktop --profile dist-pgo    # hybrid thin-LTO + IRPGO profile
 cargo test -p {{project-name}}
 ```
 
@@ -57,6 +58,8 @@ RUSTFLAGS="--cfg ferroui_no_reflection -C llvm-args=-enable-machine-outliner=alw
   cargo build -p {{project-name}}-desktop --profile dist
 
 # With the LLVM LTO size pass plugin (FerroUI/tools/ferroui-llvm-pass): up to ~30.0 % smaller
+# Pass --pgo-profile <full.profdata> --order-file auto to keep hot paths unmerged, mark cold
+# local functions minsize+cold, and emit exact post-pass symbol order files.
 cmake -S FerroUI/tools/ferroui-llvm-pass -B target/ferroui-llvm-pass \
   -DLLVM_DIR="$(brew --prefix llvm)/lib/cmake/llvm" -DCMAKE_BUILD_TYPE=Release
 cmake --build target/ferroui-llvm-pass -j
@@ -65,6 +68,25 @@ python3 FerroUI/scripts/ferroui-llvm-trim.py \
   --two-stage --oop-trim=auto --machine-outliner \
   --extra-rustc=-C --extra-rustc=strip=symbols \
   -- --profile dist -p {{project-name}}-desktop --bin {{project-name}}-desktop
+
+# LLVM IRPGO + hybrid thin-LTO (--profile dist-pgo): matches fat-LTO __text (-13.4 %) at 3x-8x
+# faster build time; use --crate-census <full.profdata> to rank cold crates for opt-level="z".
+python3 FerroUI/scripts/perf/pgo_build.py \
+  --package {{project-name}}-desktop --bin {{project-name}}-desktop \
+  --profile dist-pgo \
+  --startup-cmd '{bin}' \
+  --out-profdata-dir target/pgo
+
+# Hash-mapped two-tier startup symbol order file (resolves Rust RUSTFLAGS symbol-hash drift
+# across PGO stages; supports macOS ld64 -order_file, Linux/Android lld --symbol-ordering-file,
+# and Windows COFF /ORDER:@ via --format coff / --print-link-flag):
+python3 FerroUI/scripts/perf/gen_order_file.py \
+  --binary target/dist-pgo/{{project-name}}-desktop \
+  --startup-profdata target/pgo/startup.profdata \
+  --full-profdata target/pgo/full.profdata \
+  --out target/pgo/startup.order
+python3 FerroUI/scripts/perf/gen_order_file.py \
+  --measure-span target/dist-pgo/{{project-name}}-desktop target/pgo/startup.order --page-size 16384
 ```
 
 FerroUI 0.7+ automatically persists per-application Metal PSO (`metal-pso/`) and ProGPU (`progpu/`)
@@ -95,6 +117,10 @@ The Android package, with the SDK and NDK of `FerroUI/scripts/android/env.sh`:
 FERROUI_ANDROID_WORKSPACE=$PWD FerroUI/scripts/android/apk.sh package --package {{project-name}}-android \
     --label "{{project-name | title_case}}" --application-id {{app_id}}
 ```
+
+For Android startup page locality on 4 KB and 16 KB page devices, generate an ELF symbol order file
+with `FerroUI/scripts/perf/gen_order_file.py --format elf` and link with
+`-C link-arg=-Wl,--symbol-ordering-file=<path>` (or evaluate post-link `llvm-bolt` via `--bolt-cmd`).
 {%- endif %}
 {%- if ios %}
 
