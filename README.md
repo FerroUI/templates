@@ -104,14 +104,16 @@ Rust 1.89 or later and the platform requirements of FerroUI
 downloads a prebuilt Skia and builds HarfBuzz from source; it takes a while. Run an application with
 `cargo run --profile fast-release` for an optimised build without the cost of the `dist` profile.
 
-## Shipping smaller binaries
+## Shipping smaller and faster binaries
 
-Every application template defines a `dist` profile (`lto = "fat"`, `codegen-units = 1`,
-`strip = "symbols"`, `panic = "abort"`, and `opt-level = "z"` for theme crates). To trim OOP
-generics and reflection roots further:
+Every application template defines both a `dist` profile (`lto = "fat"`, `codegen-units = 1`,
+`strip = "symbols"`, `panic = "abort"`, and `opt-level = "z"` for theme crates) and a `dist-pgo`
+profile (`lto = "thin"`, `codegen-units = 16`, `strip = "symbols"`, `panic = "abort"`, and
+`opt-level = "z"` for theme/cold crates) tuned for LLVM IRPGO. To trim OOP generics, shrink hot
+`__text`, and consolidate startup pages further:
 
 ```sh
-# Standard shipping build
+# Standard shipping build (fat LTO)
 cargo build --profile dist
 
 # Pure stable Rust on ARM64 (macOS Apple Silicon, iOS, Android ARM64, Linux ARM64): ~19.5 % smaller
@@ -120,12 +122,29 @@ RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" cargo build --profile d
 # Compiled-only / declarative / rsx apps without runtime string reflection (FerroUI 0.7+): ~25.2 % smaller on ARM64
 RUSTFLAGS="--cfg ferroui_no_reflection -C llvm-args=-enable-machine-outliner=always" \
   cargo build --profile dist
+
+# Hybrid thin-LTO + LLVM IRPGO (FerroUI 0.7+): matches fat-LTO __text (-13.4 %) at 3x-8x faster build time
+RUSTFLAGS="-C profile-generate=target/pgo-raw" cargo build --profile dist-pgo
+# Run representative startup/interactive workload, merge .profraw with llvm-profdata, then rebuild:
+RUSTFLAGS="-C profile-use=target/pgo/full.profdata" cargo build --profile dist-pgo
 ```
 
-Projects using the `cross-platform` template (with the `FerroUI/` submodule) can also run the
-whole-program LLVM LTO size pass (`FerroUI/tools/ferroui-llvm-pass` via
-`FerroUI/scripts/ferroui-llvm-trim.py`) for up to ~30.0 % smaller stripped binaries. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and the
+Projects using the `cross-platform` template (with the `FerroUI/` submodule) inherit the full
+`[profile.dist-pgo]` cold-crate overrides via `FerroUI/scripts/apps/sync-workspace.py` and can run:
+
+- **Three-stage LLVM IRPGO + cold-crate census:** `FerroUI/scripts/perf/pgo_build.py --profile dist-pgo`
+  (and `--crate-census <full.profdata>` to rank cold crates for `opt-level = "z"`).
+- **Whole-program LLVM LTO size & PGO pass:** `FerroUI/tools/ferroui-llvm-pass` via
+  `FerroUI/scripts/ferroui-llvm-trim.py` (up to ~30.0 % smaller stripped binaries; pass
+  `--pgo-profile <full.profdata> --order-file auto` to protect hot paths, mark zero-count cold
+  functions `minsize` + `cold`, and emit exact post-pass symbol order files).
+- **Hash-mapped startup symbol ordering & BOLT:** `FerroUI/scripts/perf/gen_order_file.py` maps
+  two-tier `startup.profdata` + `full.profdata` onto exact binary symbols across `RUSTFLAGS` hash
+  shifts (`-Wl,-order_file` on macOS, `-Wl,--symbol-ordering-file` on Linux/Android, `/ORDER:@` on
+  Windows via `--format coff`), with `--measure-span` page verification and `--bolt-cmd`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), the
+[FerroUI build profiles guide](https://ferroui.com/docs/next/performance/build-profiles/), and the
 [FerroUI binary size guide](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/binary-size.md).
 
 ## Startup performance & shader caching
