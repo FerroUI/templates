@@ -12,6 +12,7 @@ projects stay aligned with the latest defaults and shipping techniques:
    `docs/porting/`), `docs/apps.md`, and `CONTRIBUTING.md`.
 2. **`FerroUI/docs`**: update `docs/content/next/performance/size.md`,
    `docs/content/next/performance/build-profiles.md`,
+   `docs/content/next/performance/build-speed.md`,
    `docs/content/next/performance/measure.md`, and (for C ABI / language binding updates)
    `docs/content/next/interop/` (plus the active release docs where applicable).
 3. **`FerroUI/templates` (this repository)**: update the template manifests (`Cargo.toml`),

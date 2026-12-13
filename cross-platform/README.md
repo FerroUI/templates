@@ -92,6 +92,24 @@ python3 FerroUI/scripts/perf/gen_order_file.py \
 FerroUI 0.7+ automatically persists per-application Metal PSO (`metal-pso/`) and ProGPU (`progpu/`)
 pipeline caches on warm launches; pass `FERROUI_SHADER_CACHE=0` when measuring cold first-frame
 startup or `FERROUI_SHADER_CACHE_DIR=<dir>` to relocate cache storage.
+
+### Fast iteration and cache-coherent builds
+
+Install the zero-dependency `cargo-ferro` wrapper from the submodule to use worktree-safe `sccache`,
+split incremental compilation (framework crates cached via `sccache`, your app crates compiled
+incrementally), environment diagnostics, and multi-target Cargo feature-coherence checks:
+
+```sh
+cargo install --offline --path FerroUI/src/tools/cargo-ferro
+cargo ferro doctor
+cargo ferro coherence --group app={{project-name}}-desktop --group core={{project-name}}
+cargo ferro test --incremental-pkg {{project-name}} -- -p {{project-name}}
+```
+
+If your application does not need bundled dialogs, video/camera media controls, or every GPU interop
+crate, you can disable unused default features on `ferroui-themes-winui` (`dialogs`,
+`media-controls`), `ferroui-themes-fluent` (`dialogs`), or `ferroui-skia` (`opengl`, `metal`,
+`vulkan-interop`) in `Cargo.toml`.
 {%- else %}
 ```sh
 cargo test -p {{project-name}}
@@ -137,6 +155,9 @@ FERROUI_IOS_WORKSPACE=$PWD FerroUI/scripts/ios/bundle.sh --package {{project-nam
 `.github/workflows/ci.yml` calls the shared workflow of FerroUI: the conventions, the tests{% if desktop %}, the
 desktop build{% endif %}{% if browser %}, the browser site with a smoke run in headless Chrome and its deployment to
 GitHub Pages from main{% endif %}{% if android %}, the Android APK{% endif %}{% if ios %}, the iOS bundle for the simulator{% endif %}.
+Optional build-hygiene inputs (`sccache`, `min-free-gb`, `feature-coherence`, `wasm-cache`, and
+`wasm-cache-exclude`) are documented in `.github/workflows/ci.yml` and
+[FerroUI/docs/apps.md](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/apps.md).
 {%- if browser %} Enable GitHub Pages once, with GitHub Actions as its source:
 
 ```sh
