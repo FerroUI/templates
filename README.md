@@ -163,6 +163,23 @@ reordering and `IRecyclingDataTemplate` for in-place virtualized row recycling. 
 [FerroUI performance & startup guide](https://ferroui.dev/docs/next/performance/measure/#startup-optimization-across-platforms-and-rendering-backends)
 and the [interactive scaling & `gui-bench` section](https://ferroui.dev/docs/next/performance/measure/#interactive-ui-scaling-and-gui-bench).
 
+## Fast, cache-coherent builds (FerroUI 0.7+)
+
+Projects using the `cross-platform` template (with the `FerroUI/` submodule) or FerroUI 0.7+ crates can reduce both local iteration and CI build times:
+
+- **Optional theme and Skia subsystem features:** disable unused default features when an app does not need bundled dialogs, video/camera media controls, or every GPU interop crate:
+
+  ```toml
+  ferroui-themes-winui = { version = "...", default-features = false }              # opt into ["dialogs", "media-controls"] as needed
+  ferroui-themes-fluent = { version = "...", default-features = false }             # opt into ["dialogs"] as needed
+  ferroui-skia = { version = "...", default-features = false, features = ["metal"] } # choose from ["opengl", "metal", "vulkan-interop"]
+  ```
+
+- **Worktree-safe `sccache` and split incremental compilation (`cargo-ferro`):** install the zero-dependency wrapper from `FerroUI/src/tools/cargo-ferro` (`cargo install --offline --path FerroUI/src/tools/cargo-ferro`) to run `cargo ferro doctor`, `cargo ferro coherence --check-wasm`, `cargo ferro test --incremental-pkg my-app -- -p my-app`, and `cargo ferro build --target web -- my-app-browser` with automatic `SCCACHE_BASEDIRS` rewriting and per-app-crate incremental compilation.
+- **Opt-in CI caching and hygiene:** `wieslawsoltes/FerroUI/.github/workflows/app.yml@main` accepts `sccache: true`, `min-free-gb: 15`, `feature-coherence`, and `wasm-cache: true` (with `wasm-cache-exclude` and SHA-256 integrity verification). Custom workflows can compose `wieslawsoltes/FerroUI/.github/actions/setup-ferro@main` directly.
+
+See the [FerroUI build speed guide](https://ferroui.com/docs/next/performance/build-speed/).
+
 ## CI
 
 `.github/workflows/ci.yml` generates every template with `cargo generate --path . <template>

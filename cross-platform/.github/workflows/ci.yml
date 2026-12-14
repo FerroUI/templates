@@ -22,6 +22,17 @@ jobs:
   app:
     uses: wieslawsoltes/FerroUI/.github/workflows/app.yml@main
     with:
+      # Optional build-hygiene inputs (FerroUI/docs/apps.md):
+      # sccache: true
+      # min-free-gb: 15
+      # feature-coherence: |
+      #   core={{project-name}}
+      #   desktop={{project-name}}-desktop
+{%- if browser %}
+      # wasm-cache: true
+      # wasm-cache-exclude: |
+      #   tests/**
+{%- endif %}
       # The view models and the views on the test platform of FerroUI.
       test: |
         -p {{project-name}}
